@@ -1,0 +1,350 @@
+openapi: 3.0.3
+info:
+  title: Projeto Luiz Jandoza API
+  version: 1.0.0
+  description: |
+    API de venda de ingressos com pagamento PIX via Pagsmile (sandbox).
+
+    Fluxo: cadastre-se ou faça login, use o token no botão **Authorize**, crie um pagamento
+    em `POST /payments` e acompanhe o status em `GET /payments/{id}`.
+servers:
+  - url: /api
+tags:
+  - name: Auth
+  - name: Eventos
+  - name: Pagamentos
+  - name: Webhooks
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: BAD_REQUEST }
+            message: { type: string, example: Dados inválidos }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string, example: customer.cpf }
+                  message: { type: string, example: CPF inválido }
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        createdAt: { type: string, format: date-time }
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string }
+        user: { $ref: '#/components/schemas/User' }
+    Event:
+      type: object
+      properties:
+        id: { type: string, example: evt_cinema_gramado }
+        slug: { type: string, example: festival-de-cinema-de-gramado-2027 }
+        title: { type: string }
+        description: { type: string }
+        category: { type: string }
+        venue: { type: string }
+        city: { type: string }
+        startsAt: { type: string, format: date-time }
+        priceCents: { type: integer, example: 9900 }
+        available: { type: integer, example: 298 }
+        accent: { type: string, example: '#2563eb' }
+    PaymentStatus:
+      type: string
+      enum: [PENDING, PAID, FAILED, EXPIRED, CANCELED, REFUNDED]
+    Payment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        outTradeNo: { type: string, example: PLJ1764250000000A1B2C3D4 }
+        status: { $ref: '#/components/schemas/PaymentStatus' }
+        gateway: { type: string, example: pagsmile }
+        gatewayStatus: { type: string, nullable: true, example: PROCESSING }
+        method: { type: string, example: PIX }
+        quantity: { type: integer }
+        unitPriceCents: { type: integer }
+        amountCents: { type: integer }
+        currency: { type: string, example: BRL }
+        event:
+          type: object
+          properties:
+            id: { type: string }
+            title: { type: string }
+            startsAt: { type: string }
+            venue: { type: string }
+            city: { type: string }
+            accent: { type: string }
+        customer:
+          type: object
+          properties:
+            name: { type: string }
+            email: { type: string }
+            document: { type: string, example: '***.456.789-**' }
+        pix:
+          type: object
+          nullable: true
+          properties:
+            code: { type: string, description: PIX copia e cola }
+            qrCodeImage: { type: string, description: Data URI ou URL da imagem do QR Code }
+            payUrl: { type: string, nullable: true }
+            expiresAt: { type: string, format: date-time }
+        failureReason: { type: string, nullable: true }
+        paidAt: { type: string, nullable: true }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+  responses:
+    BadRequest:
+      description: Dados inválidos
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Não autenticado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Não encontrado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+paths:
+  /health:
+    get:
+      summary: Status da API e do gateway configurado
+      responses:
+        '200':
+          description: OK
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Criar conta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, example: Maria Silva }
+                email: { type: string, example: maria@email.com }
+                password: { type: string, example: senha1234 }
+      responses:
+        '201':
+          description: Conta criada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409':
+          description: E-mail já cadastrado
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, example: maria@email.com }
+                password: { type: string, example: senha1234 }
+      responses:
+        '200':
+          description: Autenticado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Usuário autenticado
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /events:
+    get:
+      tags: [Eventos]
+      summary: Listar eventos com disponibilidade
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: '#/components/schemas/Event' }
+  /events/{id}:
+    get:
+      tags: [Eventos]
+      summary: Detalhe do evento (id ou slug)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '404': { $ref: '#/components/responses/NotFound' }
+  /payments:
+    post:
+      tags: [Pagamentos]
+      summary: Criar pagamento PIX
+      description: O valor é calculado no servidor a partir do preço do evento. O cliente nunca envia o valor.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId, quantity, customer]
+              properties:
+                eventId: { type: string, example: evt_cinema_gramado }
+                quantity: { type: integer, minimum: 1, maximum: 10, example: 2 }
+                customer:
+                  type: object
+                  required: [name, email, cpf]
+                  properties:
+                    name: { type: string, example: Test User Name }
+                    email: { type: string, example: test@pagsmile.com }
+                    cpf: { type: string, example: '110.323.418-82' }
+      responses:
+        '201':
+          description: Cobrança criada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payment: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Ingressos insuficientes ou vendas encerradas
+        '502':
+          description: Falha de comunicação com o gateway
+    get:
+      tags: [Pagamentos]
+      summary: Histórico de pagamentos do usuário
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: status
+          schema: { $ref: '#/components/schemas/PaymentStatus' }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: pageSize
+          schema: { type: integer, default: 10, maximum: 50 }
+      responses:
+        '200':
+          description: OK
+  /payments/{id}:
+    get:
+      tags: [Pagamentos]
+      summary: Consultar pagamento
+      description: Se o pagamento estiver pendente, consulta o gateway (`/trade/query`) e atualiza o status local.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: sync
+          schema: { type: boolean, default: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payment: { $ref: '#/components/schemas/Payment' }
+                  timeline:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        source: { type: string, example: webhook }
+                        status: { type: string, example: SUCCESS }
+                        createdAt: { type: string, format: date-time }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /payments/{id}/simulate:
+    post:
+      tags: [Pagamentos]
+      summary: Simular resultado do PIX (apenas PAYMENT_GATEWAY=mock)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                outcome: { type: string, enum: [PAID, FAILED, EXPIRED] }
+      responses:
+        '200':
+          description: OK
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /webhooks/pagsmile:
+    post:
+      tags: [Webhooks]
+      summary: Notificação de status enviada pela Pagsmile
+      description: Valida o header `Pagsmile-Signature` (HMAC-SHA256 do corpo bruto) e responde `success`.
+      parameters:
+        - in: header
+          name: Pagsmile-Signature
+          required: true
+          schema: { type: string, example: 't=1577808000,v2=5257a869...' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                trade_no: { type: string }
+                out_trade_no: { type: string }
+                trade_status: { type: string, example: SUCCESS }
+                amount: { type: string, example: '99.00' }
+                method: { type: string, example: PIX }
+                currency: { type: string, example: BRL }
+      responses:
+        '200':
+          description: success
+        '401':
+          description: Assinatura inválida
