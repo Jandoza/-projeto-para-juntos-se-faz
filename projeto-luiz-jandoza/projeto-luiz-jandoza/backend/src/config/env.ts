@@ -16,6 +16,8 @@ const envSchema = z
 
     PUBLIC_API_URL: z.string().url().default('http://localhost:3333'),
 
+    STATIC_DIR: z.string().optional(),
+
     PAYMENT_GATEWAY: z.enum(['pagsmile', 'mock']).default('mock'),
 
     PAGSMILE_BASE_URL: z.string().url().default('https://gateway-test.pagsmile.com'),
@@ -41,7 +43,12 @@ const envSchema = z
 export type Env = z.infer<typeof envSchema>;
 
 function loadEnv(): Env {
-  const parsed = envSchema.safeParse(process.env);
+  const renderUrl = process.env.RENDER_EXTERNAL_URL;
+  const parsed = envSchema.safeParse({
+    ...process.env,
+    PUBLIC_API_URL: process.env.PUBLIC_API_URL || renderUrl,
+    CORS_ORIGIN: process.env.CORS_ORIGIN || renderUrl,
+  });
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
     console.error(`Variáveis de ambiente inválidas:\n${issues}`);
