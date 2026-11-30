@@ -67,8 +67,26 @@ export function createApp({ env, db = createDatabase(env.DATABASE_PATH), gateway
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
-  app.use(pinoHttp({ logger, autoLogging: !isTest }));
-  app.use(helmet());
+  app.use(
+    pinoHttp({
+      logger,
+      autoLogging: !isTest,
+      serializers: {
+        req: (req) => ({ method: req.method, url: req.url }),
+        res: (res) => ({ statusCode: res.statusCode }),
+      },
+    }),
+  );
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          'img-src': ["'self'", 'data:', 'https:'],
+          'connect-src': ["'self'"],
+        },
+      },
+    }),
+  );
   app.use(
     cors({
       origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()),
@@ -95,6 +113,15 @@ export function createApp({ env, db = createDatabase(env.DATABASE_PATH), gateway
   app.use('/api/auth', authRoutes(authService, auth, limiter(20)));
   app.use('/api/events', eventsRoutes(eventsRepo));
   app.use('/api/payments', paymentsRoutes(paymentsService, auth, limiter(30)));
+
+  const staticDir = env.STATIC_DIR ? path.resolve(env.STATIC_DIR) : null;
+  if (staticDir && fs.existsSync(path.join(staticDir, 'index.html'))) {
+    app.use(express.static(staticDir, { index: false, maxAge: '1y', immutable: true }));
+    app.get(/^\/(?!api\/).*/, (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(path.join(staticDir, 'index.html'));
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
