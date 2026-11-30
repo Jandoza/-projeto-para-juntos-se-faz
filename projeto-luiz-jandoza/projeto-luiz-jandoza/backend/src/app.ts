@@ -56,7 +56,8 @@ export function createApp({ env, db = createDatabase(env.DATABASE_PATH), gateway
     logger,
   );
 
-  const auth = requireAuth(env.JWT_SECRET);
+  const userExists = db.prepare('SELECT 1 FROM users WHERE id = ?');
+  const auth = requireAuth(env.JWT_SECRET, (id) => userExists.get(id) !== undefined);
   const limiter = (limit: number) =>
     rateLimit({
       windowMs: 15 * 60 * 1000,
