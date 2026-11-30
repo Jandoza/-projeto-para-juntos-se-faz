@@ -10,6 +10,7 @@ import swaggerUi from 'swagger-ui-express';
 import YAML from 'yaml';
 import type { Env } from './config/env';
 import { createDatabase, type DB } from './db/database';
+import { seedDemoUser } from './db/demo-user';
 import { createGateway } from './gateways';
 import type { PaymentGateway } from './gateways/types';
 import { requireAuth } from './middlewares/auth';
@@ -41,6 +42,8 @@ function loadOpenApi() {
 export function createApp({ env, db = createDatabase(env.DATABASE_PATH), gateway = createGateway(env) }: AppDeps) {
   const logger = pino({ level: env.LOG_LEVEL, redact: ['req.headers.authorization', 'req.headers.cookie'] });
   const isTest = env.NODE_ENV === 'test';
+
+  if (env.DEMO_ACCOUNT === 'true') seedDemoUser(db);
 
   const eventsRepo = new EventsRepository(db);
   const paymentsRepo = new PaymentsRepository(db);
