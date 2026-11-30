@@ -14,17 +14,22 @@ declare module 'express-serve-static-core' {
   }
 }
 
-export function requireAuth(jwtSecret: string): RequestHandler {
+export function requireAuth(jwtSecret: string, userExists: (id: string) => boolean): RequestHandler {
   return (req, _res, next) => {
     const header = req.headers.authorization;
     if (!header?.startsWith('Bearer ')) throw unauthorized('Token de acesso ausente');
 
+    let payload: jwt.JwtPayload;
     try {
-      const payload = jwt.verify(header.slice(7), jwtSecret, { algorithms: ['HS256'] }) as jwt.JwtPayload;
-      req.user = { id: String(payload.sub), email: payload.email, name: payload.name };
-      next();
+      payload = jwt.verify(header.slice(7), jwtSecret, { algorithms: ['HS256'] }) as jwt.JwtPayload;
     } catch {
       throw unauthorized('Token inválido ou expirado');
     }
+
+    const id = String(payload.sub);
+    if (!userExists(id)) throw unauthorized('Sua sessão expirou. Entre novamente.');
+
+    req.user = { id, email: payload.email, name: payload.name };
+    next();
   };
 }
