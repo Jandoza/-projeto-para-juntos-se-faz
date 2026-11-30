@@ -20,6 +20,17 @@ describe('pagamentos', () => {
     expect(res.status).toBe(401);
   });
 
+  it('responde 401 quando o usuário do token não existe mais', async () => {
+    const { app, db } = buildApp();
+    const { token, user } = await registerUser(app);
+    db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
+
+    const res = await createPayment(app, token);
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.message).toBe('Sua sessão expirou. Entre novamente.');
+  });
+
   it('cria cobrança PIX com valor calculado no servidor', async () => {
     const { app } = buildApp();
     const { token } = await registerUser(app);
