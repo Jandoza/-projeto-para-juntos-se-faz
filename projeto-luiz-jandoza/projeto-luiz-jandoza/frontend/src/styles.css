@@ -1214,6 +1214,33 @@ code {
   margin: 8px 0 6px;
 }
 
+.demo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.demo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.demo strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.demo code {
+  word-break: break-all;
+}
+
 .auth__legal {
   margin: 0;
   font-size: 12px;
