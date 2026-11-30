@@ -47,6 +47,14 @@ describe('auth', () => {
     expect(res.status).toBe(401);
   });
 
+  it('cria a conta de demonstração ao iniciar', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'demo@projetoluizjandoza.com', password: 'demo1234' });
+    expect(res.status).toBe(200);
+    expect(res.body.user.name).toBe('Conta Demonstração');
+  });
+
   it('responde 400 para JSON malformado', async () => {
     const res = await request(app).post('/api/auth/login').set('Content-Type', 'application/json').send('{"email":');
     expect(res.status).toBe(400);
