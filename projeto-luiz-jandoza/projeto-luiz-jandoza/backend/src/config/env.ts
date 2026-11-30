@@ -18,6 +18,8 @@ const envSchema = z
 
     STATIC_DIR: z.string().optional(),
 
+    DEMO_ACCOUNT: z.enum(['true', 'false']).default('true'),
+
     PAYMENT_GATEWAY: z.enum(['pagsmile', 'mock']).default('mock'),
 
     PAGSMILE_BASE_URL: z.string().url().default('https://gateway-test.pagsmile.com'),
