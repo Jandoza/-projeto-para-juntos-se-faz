@@ -44,4 +44,26 @@ describe('AuthPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos');
   });
+
+  it('entra com a conta de demonstração', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          token: 't',
+          user: { id: '1', name: 'Conta Demonstração', email: 'demo@projetoluizjandoza.com', createdAt: '' },
+        }),
+        { status: 200 },
+      ),
+    );
+    renderPage('login');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar com a conta de demonstração' }));
+
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(String(url)).toContain('/api/auth/login');
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({
+      email: 'demo@projetoluizjandoza.com',
+      password: 'demo1234',
+    });
+  });
 });
