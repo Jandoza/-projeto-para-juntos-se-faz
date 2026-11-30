@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: projeto-luiz-jandoza
+    runtime: docker
+    plan: free
+    dockerContext: ./projeto-luiz-jandoza/projeto-luiz-jandoza
+    dockerfilePath: ./projeto-luiz-jandoza/projeto-luiz-jandoza/Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PAYMENT_GATEWAY
+        value: mock
+      - key: LOG_LEVEL
+        value: info
+      - key: PAGSMILE_BASE_URL
+        value: https://gateway-test.pagsmile.com
+      - key: PAGSMILE_APP_ID
+        sync: false
+      - key: PAGSMILE_SECURITY_KEY
+        sync: false
+      - key: PAGSMILE_WEBHOOK_SECRET
+        sync: false

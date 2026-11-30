@@ -20,6 +20,7 @@ O usuário cria uma conta, escolhe um evento, informa quantidade e dados do comp
 - [Gateway escolhido e integração](#gateway-escolhido-e-integração)
 - [Como rodar localmente](#como-rodar-localmente)
 - [Variáveis de ambiente](#variáveis-de-ambiente)
+- [Deploy](#deploy)
 - [API](#api)
 - [Testes](#testes)
 - [Segurança](#segurança)
@@ -167,6 +168,12 @@ Padrão no `.env.example`, para que qualquer pessoa consiga avaliar o projeto se
 
 Pré-requisitos: Node.js 20+ e npm. Para Docker, Docker 24+.
 
+O código fica na pasta `projeto-luiz-jandoza/projeto-luiz-jandoza`. Os comandos abaixo são executados a partir dela:
+
+```bash
+cd projeto-luiz-jandoza/projeto-luiz-jandoza
+```
+
 ### Opção 1: Docker Compose
 
 ```bash
@@ -198,6 +205,28 @@ npm run dev          # http://localhost:5173 (proxy de /api para a porta 3333)
 
 Os eventos são inseridos automaticamente na primeira execução. Crie uma conta pela tela de cadastro.
 
+### Opção 3: imagem única (usada no deploy)
+
+O `Dockerfile` da pasta do projeto gera uma imagem só com a API e o frontend já compilado. A API serve a interface e as rotas `/api` no mesmo endereço, sem precisar configurar CORS.
+
+```bash
+cd projeto-luiz-jandoza/projeto-luiz-jandoza
+docker build -t projeto-luiz-jandoza .
+docker run -p 3333:3333 -e JWT_SECRET=um-segredo-com-pelo-menos-32-caracteres projeto-luiz-jandoza
+```
+
+## Deploy
+
+A aplicação está configurada para o [Render](https://render.com) pelo arquivo `render.yaml` (Blueprint), na raiz do repositório:
+
+1. No Render, clique em **New > Blueprint** e selecione este repositório.
+2. O Render lê o `render.yaml`, cria o serviço com o `Dockerfile` do projeto e gera o `JWT_SECRET` automaticamente.
+3. Ao final do build, a aplicação fica disponível em `https://<nome-do-serviço>.onrender.com`.
+
+O endereço público é usado automaticamente como `notify_url` do webhook e como origem permitida no CORS. Para usar o sandbox real, basta preencher `PAGSMILE_APP_ID` e `PAGSMILE_SECURITY_KEY` no painel do serviço e mudar `PAYMENT_GATEWAY` para `pagsmile`.
+
+Limitações do plano gratuito: o serviço hiberna após um período sem acesso (o primeiro acesso seguinte leva cerca de 30 segundos) e o disco não é persistente, então o banco SQLite volta ao estado inicial quando o serviço reinicia. Para produção, o próximo passo seria um banco gerenciado, como PostgreSQL.
+
 ### Scripts
 
 | Pasta | Comando | Descrição |
@@ -223,7 +252,8 @@ Arquivo `backend/.env` (modelo em `backend/.env.example`):
 | `JWT_SECRET` | **sim** | | segredo do JWT, mínimo 32 caracteres |
 | `JWT_EXPIRES_IN` | não | `8h` | validade do token |
 | `CORS_ORIGIN` | não | `http://localhost:5173` | origens permitidas, separadas por vírgula |
-| `PUBLIC_API_URL` | não | `http://localhost:3333` | base do `notify_url` enviado à Pagsmile |
+| `PUBLIC_API_URL` | não | `http://localhost:3333` | base do `notify_url` enviado à Pagsmile (no Render usa `RENDER_EXTERNAL_URL` automaticamente) |
+| `STATIC_DIR` | não | | pasta com o build do frontend; quando definida, a API também serve a interface |
 | `PAYMENT_GATEWAY` | não | `mock` | `mock` ou `pagsmile` |
 | `PAGSMILE_BASE_URL` | não | `https://gateway-test.pagsmile.com` | URL do sandbox |
 | `PAGSMILE_APP_ID` | com `pagsmile` | | App ID do painel |
