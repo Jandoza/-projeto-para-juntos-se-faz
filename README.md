@@ -5,7 +5,9 @@ Plataforma de venda de ingressos para eventos (shows, teatro, esporte, tecnologi
 
 O usuário cria uma conta, escolhe um evento, informa quantidade e dados do comprador e recebe na hora o QR Code PIX. A tela de pagamento acompanha o status em tempo real e o backend é atualizado tanto pela consulta ativa à Pagsmile quanto pelo webhook assinado que ela envia.
 
-> Link da aplicação hospedada: _a preencher após o deploy_
+> Link da aplicação hospedada: https://projeto-para-juntos-se-faz.onrender.com
+>
+> Conta de demonstração: e-mail `demo@projetoluizjandoza.com` e senha `demo1234` (ou o botão "Entrar com a conta de demonstração" na tela de login). Também é possível criar uma conta nova em "Sou novo aqui".
 
 > **Sobre as credenciais da Pagsmile:** o acesso ao painel da Pagsmile exige a verificação KYB (dados de empresa com CNPJ, contrato social e representantes legais), que não consegui concluir como pessoa física dentro do prazo. Por isso o projeto é entregue rodando no modo simulado (`PAYMENT_GATEWAY=mock`), que reproduz o formato das respostas e a assinatura HMAC do webhook da Pagsmile. A integração real (`/trade/pay`, `/trade/query` e webhook) está implementada e coberta por testes que seguem a documentação oficial. Para ativá-la, basta preencher `PAGSMILE_APP_ID` e `PAGSMILE_SECURITY_KEY` e definir `PAYMENT_GATEWAY=pagsmile` ([detalhes](#testando-com-o-sandbox-real)).
 
@@ -254,6 +256,7 @@ Arquivo `backend/.env` (modelo em `backend/.env.example`):
 | `CORS_ORIGIN` | não | `http://localhost:5173` | origens permitidas, separadas por vírgula |
 | `PUBLIC_API_URL` | não | `http://localhost:3333` | base do `notify_url` enviado à Pagsmile (no Render usa `RENDER_EXTERNAL_URL` automaticamente) |
 | `STATIC_DIR` | não | | pasta com o build do frontend; quando definida, a API também serve a interface |
+| `DEMO_ACCOUNT` | não | `true` | cria a conta de demonstração ao iniciar a API |
 | `PAYMENT_GATEWAY` | não | `mock` | `mock` ou `pagsmile` |
 | `PAGSMILE_BASE_URL` | não | `https://gateway-test.pagsmile.com` | URL do sandbox |
 | `PAGSMILE_APP_ID` | com `pagsmile` | | App ID do painel |
