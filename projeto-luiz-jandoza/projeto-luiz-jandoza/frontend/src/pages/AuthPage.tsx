@@ -31,6 +31,8 @@ function passwordStrength(password: string) {
 
 const STRENGTH_LABEL = ['Fraca', 'Fraca', 'Boa', 'Forte'];
 
+const DEMO_ACCOUNT = { email: 'demo@projetoluizjandoza.com', password: 'demo1234' };
+
 export function AuthPage({ mode }: { mode: Mode }) {
   const { user, login, register } = useAuth();
   const navigate = useNavigate();
@@ -52,6 +54,20 @@ export function AuthPage({ mode }: { mode: Mode }) {
     setForm((f) => ({ ...f, [key]: value }));
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
   };
+
+  async function enterDemo() {
+    setErrors({});
+    setError(null);
+    setSubmitting(true);
+    try {
+      await login(DEMO_ACCOUNT.email, DEMO_ACCOUNT.password);
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError((err as ApiError).message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -185,6 +201,18 @@ export function AuthPage({ mode }: { mode: Mode }) {
           <button type="submit" className="btn btn--accent btn--block btn--lg" disabled={submitting}>
             {submitting ? 'Aguarde…' : isRegister ? 'Criar conta' : 'Entrar'}
           </button>
+
+          <div className="demo">
+            <div>
+              <strong>Quer só testar?</strong>
+              <span>
+                E-mail <code>{DEMO_ACCOUNT.email}</code> · senha <code>{DEMO_ACCOUNT.password}</code>
+              </span>
+            </div>
+            <button type="button" className="btn btn--ghost btn--block" onClick={enterDemo} disabled={submitting}>
+              Entrar com a conta de demonstração
+            </button>
+          </div>
 
           <p className="auth__legal">
             Pagamentos processados pela Pagsmile em ambiente de testes. Nenhum valor real é cobrado.
